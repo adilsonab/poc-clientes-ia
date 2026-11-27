@@ -1,0 +1,60 @@
+<section class="card form-card" aria-labelledby="create-heading">
+  <div class="card-heading">
+    <div>
+      <p class="eyebrow">NOVO REGISTRO</p>
+      <h2 id="create-heading">Cadastrar cliente</h2>
+    </div>
+    <span class="step-number" aria-hidden="true">01</span>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="field">
+      <label for="client-name">Nome <span class="required-marker" aria-hidden="true">*</span></label>
+      <input
+        id="client-name"
+        type="text"
+        formControlName="name"
+        autocomplete="name"
+        placeholder="Ex.: Ana Souza"
+        aria-required="true"
+        [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+        aria-describedby="name-hint name-error"
+      />
+      <small id="name-hint" class="hint">Como devemos chamar este cliente?</small>
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        <small id="name-error" class="field-error" role="alert">
+          Informe um nome válido; ele não pode ficar em branco.
+        </small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="client-email">E-mail <span class="optional">(opcional)</span></label>
+      <input
+        id="client-email"
+        type="text"
+        inputmode="email"
+        formControlName="email"
+        autocomplete="email"
+        placeholder="ana@exemplo.com"
+      />
+      <small class="hint">Você pode deixar este campo vazio.</small>
+    </div>
+
+    <button class="submit-button" type="submit" [disabled]="isSubmitting()">
+      @if (isSubmitting()) {
+        Salvando...
+      } @else {
+        Cadastrar cliente
+      }
+      <span aria-hidden="true">→</span>
+    </button>
+
+    @if (successMessage(); as message) {
+      <p class="feedback success" role="status">{{ message }}</p>
+    }
+    @if (errorMessage(); as message) {
+      <p class="feedback failure" role="alert">{{ message }}</p>
+    }
+  </form>
+</section>

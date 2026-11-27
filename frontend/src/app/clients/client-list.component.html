@@ -1,0 +1,61 @@
+<section class="card list-card" aria-labelledby="list-heading">
+  <div class="list-heading">
+    <div>
+      <p class="eyebrow">VISÃO GERAL</p>
+      <h2 id="list-heading">Clientes cadastrados</h2>
+    </div>
+    <button
+      class="refresh-button"
+      type="button"
+      aria-label="Atualizar lista de clientes"
+      [disabled]="isLoading()"
+      (click)="loadClients()"
+    >
+      <span aria-hidden="true">↻</span>
+    </button>
+  </div>
+
+  @if (isLoading()) {
+    <div class="state-message" role="status">
+      <span class="loader" aria-hidden="true"></span>
+      <p>Carregando clientes...</p>
+    </div>
+  } @else if (errorMessage(); as message) {
+    <div class="state-message error-state" role="alert">
+      <span class="state-icon" aria-hidden="true">!</span>
+      <p>{{ message }}</p>
+      <button class="retry-button" type="button" (click)="loadClients()">Tentar novamente</button>
+    </div>
+  } @else if (clients().length === 0) {
+    <div class="state-message empty-state">
+      <span class="state-icon" aria-hidden="true">○</span>
+      <h3>Nenhum cliente por aqui</h3>
+      <p>Os novos cadastros aparecerão nesta lista.</p>
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Nome</th>
+            <th scope="col">E-mail</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (client of clients(); track client.id) {
+            <tr>
+              <td>
+                <span class="client-avatar" aria-hidden="true">{{ client.name.charAt(0).toUpperCase() }}</span>
+                <span class="client-name">{{ client.name }}</span>
+              </td>
+              <td class="email-cell">{{ client.email || 'Não informado' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="list-count">
+      {{ clients().length }} {{ clients().length === 1 ? 'cliente cadastrado' : 'clientes cadastrados' }}
+    </p>
+  }
+</section>

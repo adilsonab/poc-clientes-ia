@@ -1,0 +1,26 @@
+<div class="page-shell">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="POC Clientes - início">
+      <span class="brand-mark" aria-hidden="true">c.</span>
+      <span>clientes<span class="brand-dot">.</span></span>
+    </a>
+    <span class="topbar-label">PAINEL DE GESTÃO</span>
+  </header>
+
+  <main>
+    <section class="intro">
+      <p class="eyebrow">RELACIONAMENTO, SEM COMPLICAÇÃO</p>
+      <h1>Seus clientes,<br /><span>mais perto.</span></h1>
+      <p class="intro-copy">
+        Um espaço simples para cadastrar pessoas e manter as informações sempre à mão.
+      </p>
+    </section>
+
+    <section class="workspace" aria-label="Cadastro e consulta de clientes">
+      <app-client-form (clientCreated)="clientList.loadClients()" />
+      <app-client-list #clientList />
+    </section>
+
+    <footer>POC Clientes <span aria-hidden="true">·</span> Gestão leve para o dia a dia</footer>
+  </main>
+</div>

@@ -1,0 +1,20 @@
+# Angular / Node.js
+node_modules/
+dist/
+.angular/
+npm-debug.log*
+
+# Java / Maven
+target/
+*.class
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# IDE and OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
