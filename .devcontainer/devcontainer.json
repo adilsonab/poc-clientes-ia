@@ -3,16 +3,7 @@
   "dockerComposeFile": "compose.yaml",
   "service": "workspace",
   "workspaceFolder": "/workspaces/poc-clientes-ia",
-  "features": {
-    "ghcr.io/devcontainers/features/java:1": {
-      "version": "21.0.13",
-      "jdkDistro": "tem",
-      "installMaven": "false"
-    },
-    "ghcr.io/devcontainers/features/node:1": {
-      "version": "22.23.5"
-    }
-  },
+  "remoteUser": "vscode",
   "forwardPorts": [4200, 8080],
   "customizations": {
     "vscode": {

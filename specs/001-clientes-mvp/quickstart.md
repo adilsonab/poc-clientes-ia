@@ -1,4 +1,4 @@
-# Quickstart: Validar Cadastro e Listagem
+# Quickstart: Validar Cadastro e Listagem pelo Dev Container
 
 **Date**: 2026-11-27  
 **Feature**: [spec.md](spec.md)  
@@ -6,49 +6,39 @@
 
 ## Prerequisites
 
-- Windows PowerShell
-- Node.js `22.23.5` and npm
-- Java `21.0.13`
-- Docker Engine available for PostgreSQL
-- Maven `3.9.9` (or a working Maven Wrapper download)
+- Docker Desktop (or Docker Engine)
+- VS Code with the **Dev Containers** extension
 
-## Start PostgreSQL
+Open the repository in VS Code and run **Dev Containers: Reopen in Container** from
+the command palette. The Compose project starts the workspace and PostgreSQL; use
+integrated terminals for all commands below. The container's datasource environment
+already points to PostgreSQL, and its default credentials are for local development
+only.
 
-From the repository root, start the pinned PostgreSQL service:
+## Install dependencies and start the applications
 
-```powershell
-docker compose --env-file .devcontainer/.env.example -f .devcontainer/compose.yaml up -d --wait postgres
+Install frontend dependencies once:
+
+```bash
+cd /workspaces/poc-clientes-ia/frontend
+npm ci
 ```
 
-The sample credentials are for local development only. The Compose service publishes
-port `5432`; its data is stored in a named Docker volume.
+Start the backend and frontend in separate integrated terminals:
 
-## Start the backend
-
-From `backend/`, point Quarkus to that database and start the application:
-
-```powershell
-$env:QUARKUS_DATASOURCE_JDBC_URL = "jdbc:postgresql://localhost:5432/clientes_dev"
-$env:QUARKUS_DATASOURCE_USERNAME = "clientes_dev"
-$env:QUARKUS_DATASOURCE_PASSWORD = "replace-with-local-only-value"
+```bash
+cd /workspaces/poc-clientes-ia/backend
 mvn quarkus:dev
 ```
 
-Liquibase applies the changelog during startup. The backend listens on port `8080`.
-When no datasource URL is configured, Quarkus Dev Services can provide PostgreSQL
-automatically if Docker is available.
-
-## Start the frontend
-
-From `frontend/`:
-
-```powershell
+```bash
+cd /workspaces/poc-clientes-ia/frontend
 npm start
 ```
 
-The Angular development server listens on port `4200`.
-The frontend calls the backend at `http://localhost:8080`; CORS is restricted to that
-origin.
+Liquibase applies migrations during backend startup. Open `http://localhost:4200`;
+the backend listens on `http://localhost:8080`. PostgreSQL is available on port
+`5432` and persists data in a named Docker volume.
 
 ## Validate manually
 
@@ -63,23 +53,30 @@ origin.
 
 ## Automated validation
 
-From `frontend/`:
+Install the pinned Chrome Headless Shell once inside the container:
 
-```powershell
-npm test -- --watch=false
+```bash
+npx --yes @puppeteer/browsers@3.3.0 install \
+  chrome-headless-shell@158.0.8127.88 \
+  --path "$HOME/.cache/puppeteer"
+```
+
+Run frontend validation:
+
+```bash
+cd /workspaces/poc-clientes-ia/frontend
+export CHROME_BIN="$HOME/.cache/puppeteer/chrome-headless-shell/linux-158.0.8127.88/chrome-headless-shell-linux64/chrome-headless-shell"
+npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox
 npm run build
 ```
 
-From `backend/`:
+Run backend tests with the Compose PostgreSQL service active:
 
-```powershell
-$env:QUARKUS_DATASOURCE_JDBC_URL = "jdbc:postgresql://localhost:5432/clientes_dev"
-$env:QUARKUS_DATASOURCE_USERNAME = "clientes_dev"
-$env:QUARKUS_DATASOURCE_PASSWORD = "replace-with-local-only-value"
-mvn test
+```bash
+cd /workspaces/poc-clientes-ia/backend
+mvn clean test
 ```
 
-The backend tests use the configured PostgreSQL database; if no datasource URL is
-provided, they use PostgreSQL Dev Services and require Docker. The current backend
-suite verifies generated UUIDs, optional/repeated email values, rejection of blank
-names, persisted listing, and the empty-list response.
+The backend suite verifies generated UUIDs, optional/repeated email values, rejection
+of blank names, persisted listing, and the empty-list response. The frontend suite
+contains 7 tests; the backend suite contains 5 tests.

@@ -71,7 +71,7 @@ responsabilidade do Liquibase; o Hibernate não gera nem altera tabelas.
 | TypeScript | `5.9.3` |
 | RxJS | `7.8.2` |
 | Quarkus Platform | `3.20.6.2` |
-| Java | `21.0.13` |
+| Java | `21.0.13.1` (Temurin) |
 | Maven Wrapper | `3.9.9` |
 | PostgreSQL | `16.16` |
 | Liquibase Core | `4.29.1` (gerenciado pelo BOM Quarkus) |
@@ -98,84 +98,93 @@ As skills locais do Spec Kit ficam em `.github/skills/`. Nenhum MCP externo foi
 configurado para este MVP; avalie cada integração futura por necessidade e permissões
 mínimas, especialmente antes de conceder acesso a bancos ou migrações.
 
-## Execução local no Windows
+## Desenvolvimento pelo Dev Container
 
-Pré-requisitos: Node.js `22.23.5`, Java `21.0.13`, Maven `3.9.9` (ou Maven Wrapper
-funcional) e Docker Engine.
+Este é o fluxo principal: Node, Java, Maven, PostgreSQL, dependências do Chrome
+Headless e comandos de build/teste ficam no Dev Container. No host, instale apenas
+Docker Desktop (ou Docker Engine), VS Code e a extensão **Dev Containers**.
 
-### 1. Iniciar PostgreSQL
+1. Abra a pasta do repositório no VS Code.
+2. Execute **Dev Containers: Reopen in Container** pela paleta de comandos e aguarde
+   o workspace e o PostgreSQL ficarem prontos. Na primeira abertura, a imagem é
+   construída com versões fixadas e a senha padrão do banco é somente para
+   desenvolvimento local.
+3. Use terminais integrados do VS Code; os comandos abaixo são executados dentro do
+   container, na pasta `/workspaces/poc-clientes-ia`.
 
-Na raiz do repositório:
+Instale as dependências do frontend uma vez:
 
-```powershell
-docker compose --env-file .devcontainer/.env.example -f .devcontainer/compose.yaml up -d --wait postgres
+```bash
+cd /workspaces/poc-clientes-ia/frontend
+npm ci
 ```
 
-O serviço publica a porta `5432` e guarda os dados em um volume Docker. As credenciais
-do arquivo `.env.example` são somente para desenvolvimento local; não as reutilize em
-outros ambientes.
+Para executar, use terminais separados:
 
-### 2. Iniciar o backend
-
-No PowerShell, na pasta `backend/`:
-
-```powershell
-$env:QUARKUS_DATASOURCE_JDBC_URL = "jdbc:postgresql://localhost:5432/clientes_dev"
-$env:QUARKUS_DATASOURCE_USERNAME = "clientes_dev"
-$env:QUARKUS_DATASOURCE_PASSWORD = "replace-with-local-only-value"
+```bash
+# Terminal 1 — backend; o datasource do Compose já está configurado
+cd /workspaces/poc-clientes-ia/backend
 mvn quarkus:dev
 ```
 
-O Liquibase aplica as migrações no startup. O backend fica disponível em
-`http://localhost:8080`. Sem URL de datasource, Quarkus pode usar Dev Services quando
-Docker estiver acessível.
-
-### 3. Iniciar o frontend
-
-Na pasta `frontend/`:
-
-```powershell
-npm ci
+```bash
+# Terminal 2 — frontend
+cd /workspaces/poc-clientes-ia/frontend
 npm start
 ```
 
-A aplicação fica em `http://localhost:4200` e chama o backend em `http://localhost:8080`.
+O frontend fica em `http://localhost:4200`, o backend em `http://localhost:8080` e o
+PostgreSQL em `localhost:5432`. O Compose mantém os dados em um volume Docker.
+Para substituir os valores locais do banco, defina `POSTGRES_DB`, `POSTGRES_USER` e
+`POSTGRES_PASSWORD` no ambiente usado para iniciar o Compose; não use os valores de
+desenvolvimento em outros ambientes.
 
-### 4. Executar os testes
+### Testes no Dev Container
 
-Para os testes Java, mantenha PostgreSQL ativo e, na pasta `backend/`, configure as
-mesmas três variáveis de datasource acima e execute:
+Os testes Angular usam Chrome Headless Shell. Instale o navegador fixado (uma vez):
 
-```powershell
-mvn test
+```bash
+npx --yes @puppeteer/browsers@3.3.0 install \
+  chrome-headless-shell@158.0.8127.88 \
+  --path "$HOME/.cache/puppeteer"
 ```
 
-Na pasta `frontend/`:
+Em um terminal de testes do frontend:
 
-```powershell
-npm test -- --watch=false
+```bash
+cd /workspaces/poc-clientes-ia/frontend
+export CHROME_BIN="$HOME/.cache/puppeteer/chrome-headless-shell/linux-158.0.8127.88/chrome-headless-shell-linux64/chrome-headless-shell"
+npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox
 npm run build
 ```
 
-Para parar o serviço PostgreSQL:
+O launcher `ChromeHeadlessNoSandbox` é específico do container. Para validar o
+backend, mantenha o PostgreSQL iniciado pelo Compose e execute:
 
-```powershell
-docker compose --env-file .devcontainer/.env.example -f .devcontainer/compose.yaml down
+```bash
+cd /workspaces/poc-clientes-ia/backend
+mvn clean test
 ```
 
 ## Validação registrada
 
-- Backend: `mvn test` — 5 testes passaram contra PostgreSQL 16.16 via Compose, cobrindo
-  cadastro, UUID, e-mail opcional/repetido, rejeição de nome em branco, listagem e
-  resposta vazia.
-- Frontend: `npm test -- --watch=false` — 7 testes passaram; `npm run build` — build
-  de produção concluído.
-- Neste host, Maven global `3.9.9` foi usado porque o download do Wrapper encontrou
-  uma falha de certificado PKIX. Também foi usado datasource explícito, pois a
-  descoberta Docker do Testcontainers não funcionou neste ambiente; nenhum teste foi
-  desabilitado.
-- O host de validação estava em Node `20.19.0` e Java `21.0.10`, ambos compatíveis com
-  as versões fixadas. O Dev Container declara Node `22.23.5` e Java `21.0.13`.
+- Backend no Dev Container: `mvn clean test` — 5 testes passaram com PostgreSQL
+  16.16 via Compose.
+- Frontend no Dev Container: `npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox`
+  — 7 testes passaram com Chrome Headless `158.0.8127.88`; `npm run build` concluiu
+  o build de produção.
+- Smoke de execução no Dev Container: `mvn quarkus:dev` iniciou e `GET /listClients`
+  retornou `[]`; `npm start` respondeu HTTP 200 em `http://localhost:4200`. Os
+  processos de smoke test foram encerrados após a verificação.
+- Toolchain validada no container: Node `22.23.5`, npm `10.9.9`, Temurin Java
+  `21.0.13.1` e Maven `3.9.9`.
+- `npm ci` reportou 21 advisories nas dependências (15 moderados, 4 altos, 2 críticos).
+  Não foi executado `npm audit fix`; avalie e corrija esses avisos em uma mudança
+  específica, revisando compatibilidade e lockfile.
+- Nesta rede, npm e Maven inicialmente não confiaram no certificado TLS apresentado
+  pelo proxy. A validação passou após importar temporariamente a CA confiável no
+  container; não desative a validação TLS. Em redes corporativas, configure a CA
+  aprovada para as ferramentas dentro do container.
 
 ## Evoluções futuras
 

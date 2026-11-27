@@ -116,11 +116,14 @@ renders an empty state and a failed request renders an error.
 the end-to-end flow.
 
 - [x] T020 [P] Document Spec Kit initialization, workflow commands, generated
-  structure, local prerequisites, and validation results in `README.md`.
-- [x] T021 Update the end-to-end commands and expected results in
-  `specs/001-clientes-mvp/quickstart.md`.
-- [x] T022 Run `npm test -- --watch=false` and `npm run build` in `frontend/`.
-- [x] T023 Run `mvn test` in `backend/` against the Compose PostgreSQL datasource.
+  structure, Dev Container prerequisites, and container validation results in
+  `README.md`.
+- [x] T021 Update the end-to-end commands and expected results for the Dev Container
+  in `specs/001-clientes-mvp/quickstart.md`.
+- [x] T022 Run the headless Chrome Angular tests and `npm run build` in the Dev
+  Container's `frontend/`.
+- [x] T023 Run `mvn clean test` in the Dev Container's `backend/` against the Compose
+  PostgreSQL datasource.
 - [x] T024 Verify that no Quarkus REST endpoint/dependency, credentials, or
   out-of-scope feature was introduced in `backend/pom.xml`, `.gitignore`, and the
   repository tree.
